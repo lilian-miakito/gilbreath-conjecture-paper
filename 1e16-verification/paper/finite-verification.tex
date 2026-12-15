@@ -1,0 +1,195 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,microtype,amsmath,amssymb,booktabs,tikz,caption}
+\usepackage[a4paper,margin=26.5mm,includeheadfoot,headheight=14pt,headsep=7pt,footskip=18pt]{geometry}
+\usepackage{fancyhdr,xcolor}
+\definecolor{ink}{HTML}{173A49}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,pdfencoding=auto]{hyperref}
+\hypersetup{pdftitle={Finite verification of Gilbreath's conjecture up to 10¹⁶},pdfauthor={Lilian Delaveau},pdflang={en}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape Finite verification of Gilbreath's conjecture}
+\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{2pt plus 1pt}
+\raggedbottom
+\newcommand{\evens}{\{0,2\}}
+\title{Finite verification of Gilbreath's conjecture up to $10^{16}$}
+\author{Lilian Delaveau}
+\date{5 December 2026}
+\makeatletter
+\renewcommand{\@maketitle}{%
+  \begingroup\centering
+  {\fontsize{14}{18}\selectfont\bfseries\@title\par}
+  \vspace{14pt}{\large\@author\par}
+  \vspace{3pt}{\normalsize\@date\par}
+  \endgroup}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}
+  {-2.1ex plus -.5ex minus -.2ex}{.9ex plus .2ex}
+  {\normalfont\large\bfseries}}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}
+  {-2.3ex plus -.5ex minus -.2ex}{1.1ex plus .2ex}
+  {\normalfont\fontsize{13}{16}\selectfont\bfseries}}
+\makeatother
+\renewenvironment{abstract}
+  {\par\vspace{18pt}\begingroup\small
+   \setlength{\leftskip}{.08\textwidth}\setlength{\rightskip}{.08\textwidth}
+   \setlength{\parfillskip}{0pt plus 1fil}
+   \noindent\textsc{Abstract.}\enspace\ignorespaces}
+  {\par\endgroup\vspace{12pt}}
+
+\begin{document}
+\setlength{\abovedisplayskip}{8pt plus 2pt minus 3pt}
+\setlength{\belowdisplayskip}{8pt plus 2pt minus 3pt}
+\maketitle
+\begin{abstract}
+We verify the Proth--Gilbreath conjecture for all primes below \(10^{16}\) and show that Odlyzko's stabilization order is \(G(\pi(10^{16}))=969\). A block of 969 consecutive primes attains the value 4 at order 968. The verification uses a segmented sieve and a diagonal traversal of the difference triangle. On stretches known to consist of zeros and twos, individual entries can be recovered from the parities of the half-gaps.
+\end{abstract}
+
+\section{Introduction}
+Let \(p_n\) denote the \(n\)th prime. We define the absolute difference of order \(r\) ending at \(p_n\) by
+\[
+ a_{n,0}=p_n,\qquad
+ a_{n,r}=\lvert a_{n,r-1}-a_{n-1,r-1}\rvert
+ \qquad (1\le r<n).
+\]
+Each entry \(a_{n,r}\) depends on the \(r+1\) consecutive primes from \(p_{n-r}\) to \(p_n\). Placing it under \(p_n\) gives the following triangle.
+\[
+\setlength{\arraycolsep}{6pt}
+\begin{array}{r@{\qquad}ccccccc}
+ r=0 & 2 &3&5&7&11&13&17\\
+ 1 &&\mathbf1&2&2&4&2&4\\
+ 2 &&&\mathbf1&0&2&2&2\\
+ 3 &&&&\mathbf1&2&0&0\\
+ 4 &&&&&\mathbf1&2&0\\
+ 5 &&&&&&\mathbf1&2\\
+ 6 &&&&&&&\mathbf1
+\end{array}
+\]
+The \emph{Proth--Gilbreath conjecture} asserts that each row of positive order begins with 1. Killgrove and Ralston checked about \(63{,}000\) primes~\cite{kr,od}. Odlyzko extended the verification to \(10^{13}\)~\cite{od}, Colonna and Plouffe to \(10^{14}\)~\cite{col,pl}, and Colonna subsequently to \(1.5\times10^{15}\)~\cite{col}.
+
+If a row begins with a 1 followed by \(N-1\) entries in \(\evens\), the next row begins with a 1 followed by \(N-2\) entries in \(\evens\). Indeed, \(\lvert1-0\rvert=\lvert1-2\rvert=1\), and \(\evens\) is closed under absolute differences.
+
+Following Odlyzko~\cite{od}, let \(G(N)\) be the least positive order, if any, at which the first \(N\) entries have this form and all preceding rows of positive order begin with 1. Induction gives the conjecture for the first \(N\) primes.
+
+\medskip
+\noindent\textbf{Computational result.}\enspace
+\emph{For \(N=\pi(10^{16})=279\,238\,341\,033\,925\),}
+\[
+ a_{n,n-1}=1\quad(2\le n\le N),\qquad G(N)=969.
+\]
+
+For the lower bound on \(G(N)\), consider the 969 consecutive primes with endpoints
+\[
+ 1\,693\,182\,318\,736\,717 \qquad\text{and}\qquad 1\,693\,182\,318\,771\,707.
+\]
+The difference of order 968 on this block is 4. Earlier stabilization would force it to be 0 or 2. The upper bound requires checking the entire range, including the entries of order 969 that depend on primes beyond \(10^{16}\).
+
+\newpage
+\section{Verification method}
+The full triangle on \(N\) primes requires \(N(N-1)/2\) differences. Most entries become 0 or 2 long before stabilization. Odlyzko~\cite[\S4]{od} computed 50 to 75 rows in full and then continued near groups of larger entries. Shimizu~\cite{sh} used bitwise operations to compute many differences at once. We use closure under absolute differences to skip entries within a column.
+
+\subsection{The diagonal update}
+All gaps after \(3-2\) are even. This remains true of the interior of each successive row, so we divide these entries by two. Writing \(g_n=(p_n-p_{n-1})/2\) for \(n\ge3\), we have
+\[
+ h_{n,r}=\tfrac12 a_{n,r}\quad(1\le r\le n-2),\qquad
+ h_{n,1}=g_n,\qquad h_{n,r+1}=\lvert h_{n,r}-h_{n-1,r}\rvert.
+\]
+An entry \(h_{n,r}\) is \emph{binary} if it is 0 or 1. Appending \(p_n\) adds one column, which would be a diagonal if the rows were aligned on the left.
+
+We keep a list of the nonbinary entries in the preceding column, with their orders. While the current value \(v\) exceeds 1, a binary parent \(b\) reduces it to \(v-b\). Once the current value is binary, the list tells us how far we can skip.
+
+More precisely, suppose \(h_{n,r}\) is binary. Let \(t\ge r\) be the least order with \(h_{n-1,t}>1\). The parents in column \(n-1\) are binary from \(r\) through \(t-1\), so the new column remains binary through \(t\). We can recover \(h_{n,t}\) directly and resume with \(\lvert h_{n,t}-h_{n-1,t}\rvert\). If no such \(t\) exists, the rest of the column is binary.
+
+\subsection{Recovery by parity}
+Modulo two, absolute difference is addition~\cite[\S2]{od}. For the backward shift \(Sg_n=g_{n-1}\), we have
+\[
+ h_{n,r}\equiv (1+S)^{r-1}g_n \pmod 2,\qquad
+ (1+S)^{2^b}\equiv 1+S^{2^b}\pmod 2.
+\]
+The binary expansion of \(r-1\) gives one factor \(1+S^{2^b}\) for each set bit \(b\). Expanding the product gives a sum of half-gap parities. For a binary entry this determines its value exactly.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering
+\captionsetup{hypcap=false,font=small,labelfont=bf,justification=raggedright,singlelinecheck=false,skip=6pt}
+\input{triangle-pixels.tikz}\par
+\captionof{figure}{Two consecutive columns of the block in Section~1, with \(p_n=1\,693\,182\,318\,749\,851\). At orders 260 to 264 the dashed cells are known to be binary without evaluating them individually.}
+\label{fig:diagonal-skip}
+\end{minipage}
+\par\smallskip
+
+In Figure~\ref{fig:diagonal-skip}, the entry at order 265 is binary and \(265-1=256+8\). Hence
+\[
+ h_{n,265}\equiv g_n+g_{n-8}+g_{n-256}+g_{n-264}
+             =30+12+61+6\equiv1\pmod2.
+\]
+The preceding column has a 3 at this order, so \(h_{n,266}=\lvert1-3\rvert=2\).
+
+\newpage
+\subsection{Prime generation}
+We used a segmented sieve based on \emph{primesieve} 12.18~\cite{ps}. Its last stage can be simplified when the entire segment lies below \(B^3\) and multiples of all primes below \(B\) have already been removed. Every surviving composite then has precisely two prime factors, counted with multiplicity. Three such factors would give a product at least \(B^3\).
+
+For each remaining sieving prime \(p\ge B\), it therefore suffices to mark the products \(pq\) in the segment for which \(q\ge p\) is prime. We grouped the cofactors \(q\) into bands that fit in cache. Outside the range of the cofactor table, or when the condition on \(B\) fails, we used the ordinary segmented sieve.
+
+\section{The computation}
+\subsection{Verification by intervals}
+We first verified the conjecture below \(10^9\), computing the first entry of each row directly through order \(65\,537\). We divided \([10^9,10^{16})\) into 814 intervals and split each among 192 workers. Each worker counted only the primes in its own range. We allowed for differences through order \(65\,537\), so each worker also read at least \(65\,537\) preceding primes. This overlap covers every difference whose support crosses a boundary.
+
+We computed the first rows in blocks of 256 primes using ARM NEON instructions. If a row in the block was binary and the preceding column was binary from that order onwards, all subsequent rows in the block were binary. For blocks still requiring work at order 257, we used the diagonal update of Section~2.1 and recovered binary parents from packed half-gap parities.
+
+The \(156\,288\) worker reports covered consecutive, disjoint ranges. The total count, including the primes below \(10^9\), agreed with the known value of \(\pi(10^{16})\)~\cite{pi}.
+
+\subsection{Running time}
+The computation took 4~h 58~min 38~s on one EC2 \texttt{c9g.48xlarge} instance with 192 workers. At the hourly rate of US\$8.34624 the estimated computing cost was US\$41.54.
+
+In a separate test on \(5\times10^8\) integers near \(10^{17}\), the median time over three scalar runs with the same sieve was 8.796~s for dense updates and 1.867~s for diagonal updates, both with 1,024 iterations on the half-gaps. In a second test just below \(10^{16}\), using prime cofactors in place of the compact wheel increased overall verification throughput by about \(17\%\).
+
+\subsection{Stabilization orders}
+The greatest order at which we found an interior entry exceeding 2 was 968. Hence, apart from the initial 1, every entry of order 969 ending below \(10^{16}\) was 0 or 2.
+
+For \(1\le r<N\), the first \(N\) entries of row \(r\) end at \(p_{r+1},\ldots,p_{N+r}\). The triangle on the first \(N\) primes therefore supplies only \(N-r\) of them. We took the last 969 primes below \(10^{16}\) and the first 969 above it. After 969 iterations this block gave the remaining 969 entries, with 497 zeros and 472 twos. This establishes \(G(N)\le969\).
+
+For each smaller bound \(X\) in Table~\ref{tab:orders} we included the whole worker range containing the last prime below \(X\). In each case a block ending below \(X\) attained the greatest reported order of an interior entry exceeding 2. We checked the entries crossing \(X\) as above.
+
+\newpage
+\noindent\begin{minipage}{\linewidth}
+\centering
+\captionsetup{hypcap=false,font=small,labelfont=bf,justification=raggedright,singlelinecheck=false,skip=6pt}
+\captionof{table}{Stabilization orders. The last column gives the final prime of a block of \(G(\pi(X))\) consecutive primes whose last difference is 4.}\label{tab:orders}
+\setlength{\tabcolsep}{12pt}\renewcommand{\arraystretch}{1.10}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\(X\) & \(G(\pi(X))\) & Final prime of the block\\
+\midrule
+\(10^{13}\) &635&\(7\,177\,162\,612\,913\)\\
+\(10^{14}\) &693&\(19\,581\,334\,194\,673\)\\
+\(10^{15}\) &800&\(613\,247\,327\,907\,691\)\\
+\(1.5\times10^{15}\) &811&\(1\,212\,880\,743\,846\,461\)\\
+\(1.65\times10^{15}\) &818&\(1\,620\,225\,349\,956\,593\)\\
+\(1.7\times10^{15}\) &969&\(1\,693\,182\,318\,771\,707\)\\
+\(10^{16}\) &969&\(1\,693\,182\,318\,771\,707\)\\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\medskip
+\noindent The first three values agree with those of Odlyzko~\cite{od} and Colonna~\cite[\S6]{col}. The block in the last two rows contains the gap of \(1\,132\) following \(1\,693\,182\,318\,746\,371\). Colonna~\cite[\S8]{col} had already found a local stabilization order of 969 near this gap.
+
+If \(p_j\) is the last prime of this block, then \(G(m)=969\) for every \(j\le m\le N\). Indeed, the first \(m\) primes contain the entire block, so its value 4 at order 968 excludes earlier stabilization. The upper bound follows by restricting row 969 to its first \(m\) entries.
+
+\begingroup\small
+\section*{\normalsize Code and data}
+The supplementary files contain the reports and one block of consecutive primes per interval. The accompanying programs check the reports, recompute the final difference of each block and reproduce the values in Figure~\ref{fig:diagonal-skip} and Table~\ref{tab:orders}. A full verification requires a new pass over the primes.
+
+\section*{\normalsize AI use disclosure}
+The author supplied the guiding mathematical intuitions and directed the research in collaboration with two OpenAI models, which carried out most of the technical work. GPT-6.2-Astra derived the main result behind the diagonal skip rule. GPT-6.2-Sol ran verification checks and successive rounds of implementing and benchmarking optimizations, especially for \textit{primesieve}. The author takes responsibility for the results and manuscript.
+\endgroup
+
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\let\paperbibliography\thebibliography
+\renewcommand{\thebibliography}[1]{%
+  \paperbibliography{#1}\setlength{\itemsep}{0.5pt}}
+\bibliographystyle{amsplain}
+\bibliography{references}
+\endgroup
+\end{document}

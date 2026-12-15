@@ -1,0 +1,807 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,microtype,amsmath,amssymb,booktabs,tikz,caption}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{ochre}{HTML}{A65908}\definecolor{ocean}{HTML}{006780}
+\definecolor{sand}{HTML}{FBEBCF}\definecolor{ice}{HTML}{DEEFF5}
+\definecolor{mist}{HTML}{F1F4F6}\definecolor{slate}{HTML}{526479}
+\newcommand{\examplehead}[2]{\par\medskip\noindent\textbf{Example #1.}\enspace\emph{#2}\enspace\ignorespaces}
+\newcommand{\proofhead}{\par\smallskip\noindent\emph{Proof.}\enspace\ignorespaces}
+\newcommand{\eps}{\varepsilon}
+\usepackage[a4paper,margin=26.5mm,includeheadfoot,headheight=14pt,headsep=7pt,footskip=18pt]{geometry}
+\usepackage{fancyhdr,xcolor}
+\definecolor{ink}{HTML}{173A49}\definecolor{bluecell}{HTML}{CFE5F0}
+\definecolor{midcell}{HTML}{EEDDB9}\definecolor{graycell}{HTML}{E6E6E2}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,pdfencoding=auto]{hyperref}
+\hypersetup{pdftitle={Verifying the Proth--Gilbreath conjecture using prime-gap bounds},pdfauthor={Lilian Delaveau and Russell Moore},pdflang={en}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape Verifying the Proth--Gilbreath conjecture using prime-gap bounds}
+\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{1.2em}\setlength{\parskip}{1pt plus 1pt}\raggedbottom
+\captionsetup{hypcap=false,font=small,labelfont=bf,justification=raggedright,singlelinecheck=false,skip=4pt}
+\newcommand{\sub}{\preceq}\newcommand{\pc}{\operatorname{pop}}
+\newcommand{\qedmark}{\unskip\nobreak\hfill\(\square\)}
+
+\newsavebox{\resultbody}
+\newenvironment{resultbox}[1][lemma]{%
+  \par\medskip\noindent
+  \def\resultkind{#1}\def\mainkind{theorem}%
+  \setlength{\fboxsep}{7pt}%
+  \ifx\resultkind\mainkind
+    \def\bordercolour{ocean}\setlength{\fboxrule}{.9pt}%
+  \else
+    \def\bordercolour{slate!43}\setlength{\fboxrule}{.4pt}%
+  \fi
+  \begin{lrbox}{\resultbody}%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+  \setlength{\parindent}{0pt}\ignorespaces
+}{\par\end{minipage}\end{lrbox}%
+  \fcolorbox{\bordercolour}{white}{\usebox{\resultbody}}\par\smallskip}
+
+\title{Verifying the Proth--Gilbreath conjecture\\using prime-gap bounds}
+\author{Lilian Delaveau and Russell Moore}
+\date{14 December 2026}
+\makeatletter
+\renewcommand{\@maketitle}{%
+  \begingroup\centering
+  {\fontsize{14}{18}\selectfont\bfseries\@title\par}
+  \vspace{14pt}{\large\@author\par}
+  \vspace{3pt}{\normalsize\@date\par}
+  \endgroup}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}
+  {-2.0ex plus -.5ex minus -.2ex}{.9ex plus .2ex}
+  {\normalfont\large\bfseries}}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}
+  {-2.3ex plus -.5ex minus -.2ex}{1.1ex plus .2ex}
+  {\normalfont\fontsize{13}{16}\selectfont\bfseries}}
+\makeatother
+\renewenvironment{abstract}
+  {\par\vspace{18pt}\begingroup\small
+   \setlength{\leftskip}{.08\textwidth}\setlength{\rightskip}{.08\textwidth}
+   \setlength{\parfillskip}{0pt plus 1fil}
+   \noindent\textsc{Abstract.}\enspace\ignorespaces}
+  {\par\endgroup\vspace{10pt}}
+
+\begin{document}
+\setlength{\abovedisplayskip}{8pt plus 2pt minus 3pt}
+\setlength{\belowdisplayskip}{8pt plus 2pt minus 3pt}
+\maketitle
+\begin{abstract}
+We give a sufficient condition for extending a verification of the Proth--Gilbreath conjecture by several orders without determining the intervening prime gaps. For gaps bounded by \(2M\), the condition involves \(M-1\) positive entries in a single column of the half-gap triangle. Their spacing determines the length of the interval that can be certified. The resulting bounds on the last column allow the argument to be repeated.
+
+Applying this criterion to a block and its reversal gives a recursive verification method. With a supplied gap bound of order \(\log^2 N\) and under additional hypotheses on stabilization and parity, the first \(N\) primes can be checked in \(O_\varepsilon(N^{2/3+\varepsilon})\) word operations for every fixed \(\varepsilon>0\).
+\end{abstract}
+
+\section{Introduction}
+Let \(p_n\) be the \(n\)th prime. We define the absolute difference of order \(r\) ending at \(p_n\) by
+\[
+ a_{n,0}=p_n,\qquad
+ a_{n,r}=\lvert a_{n,r-1}-a_{n-1,r-1}\rvert
+ \qquad (1\le r<n).
+\]
+In Figure~\ref{fig:triangle} each entry lies under its ending prime. The bottom of column \(n\), denoted by \(B_n=a_{n,n-1}\), is the first entry of row \(n-1\). The \emph{Proth--Gilbreath conjecture} asserts that \(B_n=1\) for every \(n\ge2\)~\cite{od}. For an integer \(X>3\), verification below \(X\) amounts to checking that \(B_2=\cdots=B_N=1\), where \(N=\pi(X-1)\).
+
+\begin{center}\begin{minipage}{.66\linewidth}\centering
+\begin{tikzpicture}[x=7.3mm,y=-5.1mm,font=\small]
+\path[use as bounding box] (-1.55,-1.2) rectangle (6.55,6.65);
+\foreach \r/\list in {0/{2,3,5,7,11,13,17},1/{1,2,2,4,2,4},2/{1,0,2,2,2},3/{1,2,0,0},4/{1,2,0},5/{1,2},6/{1}}{
+  \node[anchor=east,text=ink] at (-.62,\r){\small\(\r\)};
+  \foreach \v [count=\i from 0] in \list {
+    \ifnum\r=1 \ifnum\i>0 \fill[midcell] (\r+\i-.43,\r-.43) rectangle (\r+\i+.43,\r+.43);\fi\fi
+    \ifnum\r>0 \ifnum\i=0 \fill[bluecell] (\r-.43,\r-.43) rectangle (\r+.43,\r+.43);\fi\fi
+    \node at (\r+\i,\r){\v};}}
+\node[anchor=east] at (-.62,-.95){\small order};
+\end{tikzpicture}
+\captionof{figure}{Proth--Gilbreath triangle. Blue marks the left edge, gold the gaps between odd primes.}\label{fig:triangle}
+\end{minipage}\end{center}
+
+Consider the first eleven primes, ending at 31. Each of the \(3^7=2\,187\) continuations by seven gaps in \(\{2,4,6\}\) gives seven further rows beginning with 1. Two entries under 31 and bounds on the entries below them suffice to establish this assertion.
+
+Theorem~3 gives a general criterion for such an extension. It also supplies bounds on the last column of every admissible continuation. To apply the criterion again, we recover positive entries in that column from selected half-gap parities. Theorem~7 shows how to verify successively longer blocks by applying the criterion in both directions. Theorem~8 gives a conditional bound on the number of operations.
+
+\newpage
+\section{The half-gap triangle}\label{sec:notation}
+All primes after 2 are odd. At order one the leftmost entry is \(3-2=1\) and every other entry is even. Each subsequent row has the same parity pattern. The even interior therefore forms a triangle in its own right. We halve its entries, keeping the column and order of each one as in Figure~\ref{fig:halves}. Thus
+\[
+ h_{n,r}=\tfrac12 a_{n,r}\qquad (n\ge3,\quad 1\le r\le n-2).
+\]
+Its first row consists of the \emph{half-gaps} \(h_{n,1}=(p_n-p_{n-1})/2\). Since \(|2u-2v|=2|u-v|\), all subsequent rows can be formed directly from the half-gaps.
+
+\begin{center}\begin{minipage}{.985\linewidth}\centering
+\begin{tikzpicture}[x=.75cm,y=-.64cm,font=\small]
+\node[font=\small\bfseries] at (3,-1.33){Even interior};
+\node[font=\small\bfseries] at (12.4,-1.33){Half-gap triangle};
+\foreach \p [count=\j from 0] in {2,3,5,7,11,13,17}{
+ \node[text=ink] at (\j,-.15){\p};
+ \ifnum\j>0 \node[text=ink] at (\j+9.1,-.15){\p};\fi}
+\node[anchor=east,font=\small] at (-.52,-.15){prime};
+\node[anchor=east,font=\small] at (9.57,-.15){prime};
+\foreach \ord in {1,...,6}{
+ \node[anchor=east,font=\small] at (-.52,\ord){order \ord};
+ \node[text=gray] at (\ord,\ord){1};}
+\foreach \r/\cells in {1/{1,1,2,1,2},2/{0,1,1,1},3/{1,0,0},4/{1,0},5/{1}}{
+ \pgfmathtruncatemacro{\off}{\r-1}
+ \node[anchor=east,font=\small] at (9.57,\r){order \r};
+ \foreach \h [count=\j from 0] in \cells{
+  \pgfmathtruncatemacro{\col}{\off+\j+2}
+  \pgfmathtruncatemacro{\raw}{2*\h}
+  \fill[midcell] (\col-.49,\off+.52) rectangle (\col+.49,\off+1.48);
+  \node at (\col,\off+1){\raw};
+  \ifnum\off=0 \fill[midcell] (\col+8.62,\off+.53) rectangle (\col+9.58,\off+1.47);\fi
+  \ifnum\j=0 \draw[ink!60] (\col+8.68,\off+.61) rectangle (\col+9.52,\off+1.39);\fi
+  \node at (\col+9.1,\off+1){\h};}}
+\draw[ink,thick,-{Stealth[length=1.9mm]}] (6.55,1)--(7.75,1) node[midway,above,font=\small]{\(\div 2\)};
+% The right-hand triangle uses the two half-gaps ending at 7 and 11
+% to give its entry at order two under 11.
+\draw[ink,-{Stealth[length=1.35mm]}] (12.30,1.29)--(12.90,1.75);
+\draw[ink,-{Stealth[length=1.35mm]}] (13.10,1.29)--(13.10,1.74);
+\end{tikzpicture}
+\captionof{figure}{The even entries on the left are halved on the right. The arrows give \(h_{5,2}=|2-1|=1\) under 11. The outlined cells are the last entries of their half-gap columns.}\label{fig:halves}
+\end{minipage}\end{center}
+A new column starts with \(h_{n,1}\). Each successive entry uses the one above it and its left neighbour at that same order,
+\[
+ h_{n,r}=|h_{n,r-1}-h_{n-1,r-1}|\qquad(2\le r\le n-2).
+\]
+At order \(n-2\), the two adjacent entries under \(p_{n-1}\) and \(p_n\) in the original triangle are \(B_{n-1}\) and \(2h_{n,n-2}\). Their absolute difference gives the next edge value,
+\begin{equation}
+ B_n=\left|B_{n-1}-2h_{n,n-2}\right| \qquad(n\ge3).
+ \label{eq:edge}
+\end{equation}
+We call an entry \emph{binary} if its value is 0 or 1.
+
+\begin{resultbox}
+\textbf{Lemma 1.} For \(N\ge3\), the Proth--Gilbreath conjecture holds through \(p_N\) if and only if every half-gap column through \(p_N\) has a binary bottom. Equivalently,
+\[
+ B_2=\cdots=B_N=1
+ \quad\Longleftrightarrow\quad
+ h_{n,n-2}\in\{0,1\}\quad(3\le n\le N).
+\]
+\end{resultbox}
+\proofhead We have \(B_2=1\). Whenever \(B_{n-1}=1\), equation~\eqref{eq:edge} gives \(B_n=1\) precisely when \(h_{n,n-2}\) is 0 or 1. The equivalence follows by induction.\qedmark
+
+Absolute differences of binary entries remain binary. A binary row of order \(r\) therefore certifies all bottoms from rank \(r+2\) onwards in the given triangle. In Figure~\ref{fig:halves}, the row \(0,1,1,1\) certifies the edge under 7, 11, 13 and 17 once \(B_2=B_3=1\) is known.
+
+\newpage
+\begingroup
+\makeatletter
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.6ex}{.7ex}{\normalfont\large\bfseries}}
+\makeatother
+\newenvironment{diagram}{\par\noindent\hfill}{\hfill\null\par\smallskip}
+\setlength{\parskip}{0pt}
+\section{Earlier verification methods}\label{sec:classical}
+Killgrove and Ralston checked about \(63{,}000\) primes~\cite{kr,od}. Odlyzko extended the verification to \(10^{13}\)~\cite{od}, Colonna and Plouffe to \(10^{14}\)~\cite{col,pl}, and Colonna subsequently to \(1.5\times10^{15}\)~\cite{col}. The first author's earlier calculation reached \(10^{16}\)~\cite{ld}.
+
+\subsection{Binary stabilization}
+The triangle on \(N\) primes takes \(N(N-1)/2\) differences. Stopping at a binary half-gap row of order \(D\) reduces the count to at most \(ND\)~\cite{kr,od}. De Angelis, Gonella and Penzo used vector operations on whole rows~\cite{dag}.
+\begin{diagram}\begin{minipage}{.985\linewidth}\centering
+\begin{tikzpicture}[x=7.4mm,y=-4.7mm,font=\small]
+\foreach \r/\list in {0/{2,3,5,7,11,13,17,19,23,29,31,37,41,43,47},1/{1,2,2,4,2,4,2,4,6,2,6,4,2,4},2/{1,0,2,2,2,2,2,2,4,4,2,2,2},3/{1,2,0,0,0,0,0,2,0,2,0,0}}{
+ \node[anchor=east] at (-.55,\r){\ifnum\r=0 prime\else order \r\fi};
+ \foreach \v [count=\j from 0] in \list {
+  \ifnum\r>0
+   \ifnum\r=3 \fill[bluecell] (\r+\j-.44,\r-.44) rectangle (\r+\j+.44,\r+.44);\fi
+   \ifnum\v>2 \fill[midcell] (\r+\j-.44,\r-.44) rectangle (\r+\j+.44,\r+.44);\fi
+  \fi
+  \node at (\r+\j,\r){\v};}}
+\end{tikzpicture}
+\captionof{figure}{The original triangle through 47. Gold marks entries larger than 2. The blue row at \(D=3\) permits the sweep to stop after \(14+13+12=39\) of the 105 differences.}\label{fig:rows}
+\end{minipage}\end{diagram}
+
+\subsection{Local and bitwise updates}
+A difference can exceed 1 only if a parent exceeds 1. After 50 to 75 iterations Odlyzko continued only near groups of such exceptions~\cite[\S4]{od}. In Figure~\ref{fig:local} the 4 under 127 is the only exception at order five. Its three possible descendants at order seven require four entries at order six.
+\begin{diagram}\begin{minipage}{.99\linewidth}\centering
+\begin{tikzpicture}[x=6.5mm,y=-4.85mm,font=\small,inner sep=0pt]
+\foreach \panel in {0,1}{
+ \begin{scope}[xshift=\panel*7.64cm]
+ \node[font=\small\bfseries,text=ink] at (3.55,-1.16){\ifnum\panel=0 Full rows\else Local update\fi};
+ \node[anchor=east,text=slate] at (-.65,0){order};
+ \foreach \p [count=\j from 0] in {101,103,107,109,113,127,131,137,139}{\node at (\j,0){\p};}
+ \foreach \r/\start/\list in {5/0/{1,1,1,1,0,4,0,0,1},6/1/{0,0,0,1,4,4,0,1},7/2/{0,0,1,3,0,4,1}}{
+   \pgfmathtruncatemacro{\y}{\r-4}
+   \node[text=slate,anchor=east] at (-.65,\y){\r};
+   \foreach \j in {0,...,8}{
+     \ifnum\j<\start
+        \fill[mist] (\j-.47,\y-.45) rectangle (\j+.47,\y+.45);
+        \node[text=slate] at (\j,\y){\(\cdot\)};
+     \else
+        \pgfmathtruncatemacro{\val}{{\list}[\j-\start]}
+        \pgfmathtruncatemacro{\omitcell}{\panel==1 && \r>5 && (\j<\r-2 || \j>7)}
+        \ifnum\omitcell=1
+          \fill[mist] (\j-.47,\y-.45) rectangle (\j+.47,\y+.45);
+          \node[text=slate] at (\j,\y){\(\times\)};
+        \else
+          \def\bg{ice}
+          \ifnum\r=5\def\bg{graycell}\fi
+          \ifnum\val>1\def\bg{midcell}\fi
+          \fill[\bg] (\j-.47,\y-.45) rectangle (\j+.47,\y+.45);
+          \node[text=ink,font=\small] at (\j,\y){\val};
+        \fi
+     \fi
+   }
+ }
+ \end{scope}}
+\end{tikzpicture}
+\captionof{figure}{The full sweep takes \(8+7=15\) differences, the local update \(4+3=7\). Crosses mark binary entries left unevaluated. Dots mark cells requiring data outside the window.}\label{fig:local}
+\end{minipage}\end{diagram}
+Shimizu~\cite{sh} used bitwise exclusive or (XOR) to take several binary differences at once. Plouffe and Colonna~\cite{pl,col} used overlapping blocks. An overlap of \(r\) primes covers every difference through order \(r\).
+\subsection{Sparse diagonal verification}\label{sec:diagonal}
+The first author's earlier method~\cite{ld} follows one column at a time after the first few rows. Each column is a diagonal in a left-aligned triangle. A run of binary entries can be skipped up to the next nonbinary parent in the preceding column. Parity gives the last binary value needed to resume.
+\begin{diagram}\begin{minipage}{.985\linewidth}\centering
+\begin{tikzpicture}[x=3.8mm,y=-1.85mm,font=\small]
+\foreach \shift/\mode in {0/0,20/1}{
+\begin{scope}[shift={(\shift,0)}]
+\ifnum\mode=0 \node at (6,-2.4){Row sweep};\else\node at (6,-2.4){Sparse diagonal pass};\fi
+\foreach \ord/\bits in {2/{1,1,1,1,1,1,1,1,1,1,1,1,1},3/{1,1,1,1,1,1,1,1,1,1,1,1,1},4/{0,0,0,0,0,0,1,1,1,1,1,1,1},5/{0,0,0,0,0,0,1,1,0,0,1,1,0},6/{0,0,0,0,0,0,1,1,1,0,0,0,0},7/{0,0,0,0,0,0,1,1,1,1,0,0,0},8/{0,0,0,0,0,0,1,1,1,1,1,0,0},9/{0,0,0,0,0,0,0,0,0,0,1,1,0},10/{0,0,0,0,0,0,0,0,0,0,0,0,0}}{
+\ifnum\ord=2 \node[anchor=east,font=\small] at (-.55,\ord-1){2};\fi
+\ifnum\ord=10 \node[anchor=east,font=\small] at (-.55,\ord-1){10};\fi
+\foreach \bit [count=\j from 0] in \bits{
+  \def\paint{ink}
+  \ifnum\mode=1 \ifnum\ord>3
+    \ifnum\bit=0 \def\paint{graycell}\fi
+  \fi\fi
+  \fill[\paint] (\j-.45,\ord-1.43) rectangle (\j+.45,\ord-.57);
+}}
+\node[anchor=north] at (0,9.8){97};\node[anchor=north] at (12,9.8){157};
+\end{scope}}
+\end{tikzpicture}
+\captionof{figure}{Orders 2 to 10 under the primes from 97 to 157. Dark cells are visited. The sweep visits 117 cells, the diagonal pass \(26+25=51\), excluding parity recovery.}\label{fig:passes}
+\end{minipage}\end{diagram}
+All these methods require every prime in the range. The primes are obtained by sieving~\cite{od,pl,sh,sw} or by primality tests~\cite{col}. We now ask when a bound on several gaps suffices in place of their individual values.
+\endgroup
+
+\newpage
+\section{Certification of bounded continuations}\label{sec:transfer}
+If the next \(s\) half-gaps lie in \(\{1,\ldots,M\}\), there are \(M^s\) possible continuations. We seek a condition on the present column that certifies every new bottom for all of them. The argument applies to any finite sequence of positive integer half-gaps.
+
+\subsection{Propagation of an upper bound}
+For integers in \([0,L]\), an absolute difference can equal \(L\) only when one parent is 0 and the other is \(L\). We call a value strictly between these extremes \emph{interior}. The following lemma tracks an interior value from one column to the next.
+
+\begin{resultbox}
+\textbf{Lemma 2.} Let \(L\ge2\) be an integer. In columns \(n,\ldots,n+s\), suppose that all half-gap entries from order \(t\) downwards are at most \(L\), with \(1\le t\le n-2\). Suppose also that \(h_{n,t}>0\) and that every entry in column \(n\) from order \(t\) downwards is strictly below \(L\). Then
+\[
+  h_{n+j,r}\le L-1\qquad (0\le j\le s,\quad t+j\le r\le n+j-2).
+\]
+\end{resultbox}
+\proofhead Suppose an interior value \(x\) occurs at order \(r\) and all entries below it are less than \(L\). In the next column the entry \(y\) at order \(r\) is either interior or equal to 0 or \(L\). In the latter two cases the next entry is \(x\) or \(L-x\), both interior. From the new interior value downwards, successive differences of entries less than \(L\) remain less than \(L\). Induction gives the bound from order \(t+j\) in column \(n+j\).\qedmark
+
+
+\examplehead{1}{A first certificate under 31.}
+Under \(p_{11}=31\) the first entry is 1 and every entry is below 3. For any four new half-gaps bounded by 3, Lemma~2 gives the bound 2 from order \(1+j\) in column \(11+j\). Thus the bound 2 holds from order five throughout the block.
+
+The entry at order five under 31 is again 1, and all entries below it are binary. A second application of Lemma~2, now with \(L=2\), gives the bound 1 from order \(5+j\) in column \(11+j\).
+\begin{center}\begin{minipage}{.985\linewidth}\centering
+\begin{tikzpicture}[x=1.02cm,y=-.465cm,inner sep=0pt,text=ink,font=\small]
+\def\allvalues{1,2,1,1,1,1,1,1,0,3,2,0,1,0,1,0,1,0,0,2,1,1,1,0,0,1,1,0,0,0,1,1,0,1,0,0,0,1,0,0,0,0,2,1,0,0,1,1,1,1,0,0,0,0,0}
+  \tikzset{hit/.style={fill=#1,text=white,font=\bfseries\small,minimum width=4.5mm,minimum height=3.9mm,rounded corners=.5mm}}
+\foreach \panel in {0,1}{
+ \begin{scope}[xshift=\panel*6.92cm]
+  \node[font=\bfseries] at (2,-1.23){\ifnum\panel=0 The primes from 31 to 47\else All \(3^4\) continuations\fi};
+  \node[anchor=east,text=slate,font=\small] at (-.67,0){order};
+  \foreach \r in {1,...,13}{\node[anchor=east,text=slate,font=\small] at (-.67,\r){\r};}
+  \foreach \j/\p in {0/31,1/37,2/41,3/43,4/47}{
+    \node[font=\bfseries\small] at (\j,0){\ifnum\panel=0 \p\else\ifnum\j=0 31\else\(+\j\)\fi\fi};
+    \pgfmathtruncatemacro{\mx}{9+\j}
+    \foreach \r in {1,...,\mx}{
+      \pgfmathtruncatemacro{\idx}{9*\j+\j*(\j-1)/2+\r-1}
+      \pgfmathtruncatemacro{\val}{{\allvalues}[\idx]}
+      \pgfmathtruncatemacro{\bound}{\r>=5+\j?1:(\r>=1+\j?2:3)}
+      \def\shade{mist}
+      \ifnum\panel=1
+       \ifnum\bound=1 \def\shade{ice}\fi
+       \ifnum\bound=2 \def\shade{sand}\fi
+      \fi
+      \ifnum\j=0 \def\shade{graycell}\fi
+      \fill[\shade] (\j-.48,\r-.46) rectangle (\j+.48,\r+.46);
+      \ifnum\panel=0 \node at (\j,\r){\val};
+      \else\ifnum\j=0 \node at (\j,\r){\val};\else
+       \node at (\j,\r){\(\le\bound\)};
+       \ifnum\numexpr\r-\j=1 \draw[ochre,line width=1pt] (\j-.46,\r-.42)--(\j+.46,\r-.42);\fi
+       \ifnum\numexpr\r-\j=5 \draw[ocean,line width=1pt] (\j-.46,\r-.42)--(\j+.46,\r-.42);\fi
+      \fi\fi
+    }}
+
+  \ifnum\panel=0
+   \draw[ochre,line width=1.05pt] (0,1)--(1,2)--(4,2);
+   \draw[ocean,line width=1.05pt] (0,5)--(3,8)--(4,8);
+   \foreach \j/\r/\v in {0/1/1,1/2/2,2/2/1,3/2/1,4/2/1}{\node[hit=ochre] at (\j,\r){\v};}
+   \foreach \j/\r in {0/5,1/6,2/7,3/8,4/8}{\node[hit=ocean] at (\j,\r){1};}
+  \else
+   \node[hit=ochre] at (0,1){1};
+   \node[hit=ocean] at (0,5){1};
+   \draw[ocean,semithick] (4.60,9)--(4.78,9)--(4.78,13)--(4.60,13);
+   \node[anchor=west,text=ocean,font=\small] at (4.94,11){\(4\)};
+  \fi
+ \end{scope}}
+\end{tikzpicture}
+\captionof{figure}{The orange path lowers the bound from 3 to 2, the blue path from 2 to 1. The left panel follows actual interior values. On the right each horizontal mark gives a guaranteed starting order. The bracket measures the distance to the bottom.}\label{fig:block}
+\end{minipage}\end{center}
+The bottom of column \(11+j\) lies at order \(9+j\), four orders beyond \(5+j\). Thus the same two entries under 31 certify the four new bottoms for all \(3^4\) continuations.
+\newpage
+\subsection{The spacing of the witnesses}
+In Example~1 the bound of 2 begins at order \(1+j\) in the \(j\)th new column. The second application of Lemma~2 requires this bound at order 5 throughout the block. The condition \(1+j\le5\) allows four new columns. In general, each decrease in the bound requires a positive entry, and the spacing between these entries limits the length of the jump.
+
+\begin{resultbox}[theorem]
+\textbf{\textcolor{ink}{Theorem 3.}}
+Let \(n\ge3\), \(M\ge2\) and \(s\ge1\) be integers. Suppose all entries of half-gap column \(n\) are at most \(M\). Suppose there is one order \(t_k\) for each \(1\le k<M\), with
+\[
+ 1\le t_k\le n-2,\qquad h_{n,t_k}>0,\qquad
+ h_{n,r}\le k\quad(t_k\le r\le n-2).
+\]
+If these \emph{witnesses} satisfy
+\begin{equation}
+  t_{k-1}-t_k\ge s\qquad (2\le k<M),\label{eq:jump}
+\end{equation}
+then every continuation of \(s\) half-gaps in \(\{1,\ldots,M\}\) has binary bottoms in all \(s\) new columns. More precisely, for each \(1\le k<M\),
+\begin{equation}
+ h_{n+j,r}\le k\qquad(0\le j\le s,\quad t_k+j\le r\le n+j-2).
+ \label{eq:stair}
+\end{equation}
+\end{resultbox}
+\proofhead Absolute differences preserve the bound \(M\). Lemma~2 applied at \(t_{M-1}\) therefore gives~\eqref{eq:stair} for \(k=M-1\).
+
+Suppose~\eqref{eq:stair} holds at level \(k\ge2\). For every \(0\le j\le s\),
+\[
+ t_k+j\le t_k+s\le t_{k-1}.
+\]
+Thus every entry from order \(t_{k-1}\) downwards is at most \(k\) throughout the block. In column \(n\) the bound there is \(k-1\), and the witness at \(t_{k-1}\) is positive. Lemma~2 gives~\eqref{eq:stair} at level \(k-1\). At level 1, \(t_1+j\le n+j-2\), so the bound includes every new bottom.\qedmark
+
+Thus a single choice of witnesses certifies all \(M^s\) continuations. By Lemma~1, if the conjecture holds through \(p_n\) and the next \(s\) gaps are at most \(2M\), it holds through \(p_{n+s}\). For a block of \(m\) half-gaps considered on its own, the last column has length \(m\) in place of \(n-2\).
+
+\medskip\noindent\emph{Length of the certified interval.}
+For a fixed family of witnesses with \(M\ge3\), every positive length up to
+\[
+ s_{\max}=\min_{2\le k<M}(t_{k-1}-t_k)
+\]
+satisfies~\eqref{eq:jump}. For \(M=2\) a single witness suffices for every length.
+
+\medskip\noindent\emph{The seven gaps after 31.}
+Reading down the half-gap column under 31 gives
+\[
+ \bigl(\underbrace{\textcolor{ochre}{\mathbf{1}}}_{t_2=1},\ 2,\ 1,\ 1,\ 1,\ 1,\ 1,\ \underbrace{\textcolor{ocean}{\mathbf{1}}}_{t_1=8},\ 0\bigr).
+\]
+From the first marked entry onwards the bound is 2, and from the second it is 1. Their separation gives \(s_{\max}=7\). This proves the assertion in the introduction for all \(2\,187\) continuations, including the actual half-gaps \(3,2,1,2,3,3,1\) from 31 to 61. By~\eqref{eq:stair}, the binary part of the last column is guaranteed from order \(8+7=15\), just one order above its bottom. The longer jump leaves less room to choose the next witnesses.
+
+\newpage
+\subsection{Composition of certificates}\label{sec:composition}
+Each jump passes on the bounds in~\eqref{eq:stair}. In the last column the bound \(k\) starts at order \(t_k+s\).
+
+We call \(A_k\) a \emph{cut at level \(k\)} in column \(n\) if \(1\le A_k\le n-2\) and
+\[
+ h_{n,r}\le k \qquad(A_k\le r\le n-2).
+\]
+A list of such cuts is a \emph{profile}. The cut need not be the earliest possible one. Given the profile and a bound \(M\) on the column and the next \(s\) half-gaps, it suffices to find positive entries at orders \(t_k\ge A_k\) satisfying~\eqref{eq:jump}. The new profile is
+\[
+                   A'_k=t_k+s\qquad(1\le k<M).
+\]
+This profile is common to all admissible continuations. The positive entries may differ.
+
+\examplehead{2}{From 53 to 89.}
+Under \(p_{16}=53\) the first entry is 3 and the others are binary. Thus \(A_2=A_1=2\). The half-gaps through \(p_{24}=89\) are at most 3. With \(s=4\), the ones at orders 2 and 6 under 53 give cuts 6 and 10 under 71.
+\begin{center}\begin{minipage}{.985\linewidth}\centering
+\begin{tikzpicture}[x=1cm,y=-.334cm,font=\small,
+  bridge/.style={dashed,thin,-{Stealth[length=1.4mm]}},
+  whit/.style={text=white,font=\bfseries\small,inner sep=0pt,minimum width=4mm,minimum height=3mm,rounded corners=.5mm}]
+\foreach \x/\p/\rank/\last/\two/\one in {0/53/16/14/2/2,5/71/20/18/6/10,10/89/24/22/13/17}{
+ \node[font=\small] at (\x,-1.3){\(p_{\rank}=\p\)};
+ \foreach \r in {1,...,\last}{
+   \ifnum\r<\two \def\shade{mist}\def\lim{3}\else
+    \ifnum\r<\one \def\shade{sand}\def\lim{2}\else\def\shade{ice}\def\lim{1}\fi\fi
+   \fill[\shade] (\x-.49,\r-.45) rectangle (\x+.49,\r+.45);
+   \node at (\x,\r){\(\le\lim\)};
+ }
+ \node[below,text=slate] at (\x,\last+.53){order \last};
+}
+\foreach \x/\r/\k/\tone in {0/2/2/ochre,0/6/1/ocean,5/9/2/ochre,5/13/1/ocean}{
+  \pgfmathtruncatemacro{\cut}{\r+4}
+  \draw[bridge,\tone,rounded corners=3pt] (\x+.55,\r)--(\x+1.91,\r)--(\x+3.09,\cut)--(\x+4.43,\cut);
+  \fill[white] (\x-.47,\r-.44) rectangle (\x+.47,\r+.44);
+  \node[whit,fill=\tone] at (\x,\r){1};
+  \node[anchor=east,text=\tone] at (\x-.57,\r){\(t_{\k}=\r\)};
+  \node[anchor=west,text=\tone] at (\x+5.58,\cut){\(A'_{\k}=\cut\)};
+}
+\node[font=\small,text=slate] at (2.5,-1.3){\(+4\) ranks};
+\node[font=\small,text=slate] at (7.5,-1.3){\(+4\) ranks};
+\end{tikzpicture}
+\captionof{figure}{Each arrow joins a witness to its cut four ranks later. Coloured squares give exact values and the other cells show bounds. Three columns are omitted in each jump.}\label{fig:composition}
+\end{minipage}\end{center}
+Under 71 the entries at orders 9 and 13 are both 1 (Example~3). They give cuts 13 and 17 under 89, leaving five orders below the binary cut.
+
+More generally, the distance from a cut to the bottom changes by
+\[
+ (n+s-2)-A'_k=(n-2)-A_k-(t_k-A_k).
+\]
+Only the distance from the cut to the witness is lost. The bounds required for a further application of Theorem~3 are therefore inherited from the preceding jump. It remains to establish positivity at suitable orders in the new column.
+
+\newpage
+\section{Recovery of witnesses from parity}\label{sec:parity}
+An odd entry is positive. If \(r\ge A_k\), a single parity bit can therefore establish that the entry at order \(r\) is a witness for level \(k\). We first determine which half-gaps supply this bit.
+
+\subsection{Dyadic differences}
+Write \(\eps_{n,r}=h_{n,r}\bmod 2\). An absolute difference modulo two is the sum of its parents modulo two~\cite{od}. Denoting this addition by \(\oplus\), we have
+\[
+ \eps_{n+1,r+1}=\eps_{n,r}\oplus\eps_{n+1,r}.
+\]
+For three bits \(a,b,c\), two differences give \((a\oplus b)\oplus(b\oplus c)=a\oplus c\). The middle bit occurs twice and cancels. Repeating the argument on five bits leaves only the endpoints.
+\begin{center}\begin{minipage}{.99\linewidth}\centering
+\begin{tikzpicture}[x=1.37cm,y=-1.19cm,font=\small,
+  term/.style={minimum width=12.5mm,minimum height=5.7mm,inner sep=0pt,fill=mist},
+  edgebit/.style={term,fill=ice,text=ocean},
+  twice/.style={term,fill=sand,text=ochre},
+  stem/.style={draw=slate!65,thin},
+  double/.style={draw=ochre,line width=.7pt}]
+\foreach \panel/\dx/\half/\heading in {0/0/1/Two differences,1/6.46/2/Four differences}{
+ \begin{scope}[xshift=\dx cm]
+ \pgfmathtruncatemacro{\last}{2*\half}
+ \node[text=ink,font=\small\bfseries] at (\half,-1.05){\heading};
+ \foreach \j in {0,...,\last}{
+   \node[text=slate,font=\small] at (\j,-.56){\ifnum\j=0 \(n\)\else \(n+\j\)\fi};}
+ \node[anchor=east,font=\small] at (-.53,0){\(r\)};
+ \node[anchor=east,font=\small] at (-.53,1){\(r+\half\)};
+ \node[anchor=east,font=\small] at (-.53,2){\(r+\last\)};
+ \draw[stem] (0,0)--(\half,1)--(\last,2)--(\last,1)--(\last,0);
+ \draw[double] (\half,1)--(\half,0)--(\last,1);
+ \node[edgebit] at (0,0){\(a\)};
+ \ifnum\panel=0
+    \node[twice] at (1,0){\(b\)};
+    \node[edgebit] at (2,0){\(c\)};
+    \node[term] at (1,1){\(a\oplus\textcolor{ochre}{b}\)};
+    \node[term] at (2,1){\(\textcolor{ochre}{b}\oplus c\)};
+    \node[edgebit,draw=ocean] at (2,2){\(a\oplus c\)};
+ \else
+    \node[term,text=slate] at (1,0){\(b\)};
+    \node[twice] at (2,0){\(c\)};
+    \node[term,text=slate] at (3,0){\(d\)};
+    \node[edgebit] at (4,0){\(e\)};
+    \node[term] at (2,1){\(a\oplus\textcolor{ochre}{c}\)};
+    \node[term,text=slate] at (3,1){\(b\oplus d\)};
+    \node[term] at (4,1){\(\textcolor{ochre}{c}\oplus e\)};
+    \node[edgebit,draw=ocean] at (4,2){\(a\oplus e\)};
+ \fi
+ \end{scope}}
+\end{tikzpicture}
+\captionof{figure}{Cancellation of the middle bit. Each link spans one order on the left and two on the right. The orange bit occurs in both parents of the outlined cell. Only the blue endpoints contribute to its parity.}\label{fig:cancel}
+\end{minipage}\end{center}
+
+\begin{resultbox}
+\textbf{Lemma 4.} If \(s\) is a power of two and \(1\le r\le n-2\), then
+\begin{equation}
+ \eps_{n+s,r+s}=\eps_{n+s,r}\oplus\eps_{n,r}.
+ \label{eq:xor}
+\end{equation}
+\end{resultbox}
+\proofhead The case \(s=1\) is the parity recurrence. If the identity holds for \(s\), then
+\[
+\begin{aligned}
+ \eps_{n+2s,r+2s}
+ &=\eps_{n+2s,r+s}\oplus\eps_{n+s,r+s}\\
+ &=(\eps_{n+2s,r}\oplus\textcolor{ochre}{\eps_{n+s,r}})
+   \oplus(\textcolor{ochre}{\eps_{n+s,r}}\oplus\eps_{n,r})\\
+ &=\eps_{n+2s,r}\oplus\eps_{n,r}.
+\end{aligned}
+\]
+This proves the identity for \(2s\) and completes the induction.\qedmark
+
+\subsection{The contributing half-gaps}\label{sec:direct}
+Write \(e\sub m\) if every bit set in the binary expansion of \(e\) is set in that of \(m\). For any order \(r\), the parity is given by
+\begin{equation}
+ \eps_{n,r}=\bigoplus_{e\sub(r-1)}\eps_{n-e,1},
+ \qquad 1\le r\le n-2.
+ \label{eq:par}
+\end{equation}
+Indeed, applying Lemma~4 backwards for each power of two in \(r-1\) gives two choices at each step. The offsets are exactly the subset sums of these powers, each occurring once.
+
+Equivalently, the contributing offsets are those for which \(\binom{r-1}{e}\) is odd, by Lucas's theorem. The binomial form appears in Chase~\cite[Lemma~3.5]{chase} and Chase, Hunter and Tao~\cite[Lemma~3.10]{cht}.
+\newpage
+\examplehead{3}{The two witnesses under 71.}
+In Example~2 the first jump gave bounds under \(p_{20}=71\). To make the second jump we used the entries at orders 9 and 13. Since \(9-1=8\) and \(13-1=8+4\), equation~\eqref{eq:par} gives
+\[
+\begin{aligned}
+ \eps_{20,9}  &= \eps_{12,1}\oplus\eps_{20,1} = 1\oplus0=1,\\
+ \eps_{20,13} &= \eps_{8,1}\oplus\eps_{12,1}\oplus\eps_{16,1}\oplus\eps_{20,1}
+                =1\oplus1\oplus1\oplus0=1.
+\end{aligned}
+\]
+The bounds at these orders are 2 and 1, respectively. Both entries must therefore equal 1.
+
+\begin{center}\begin{minipage}{.93\linewidth}\centering
+\begin{tikzpicture}[x=21mm,y=-7.6mm,text=ink,font=\small,
+ cell/.style={rounded corners=1.5pt,minimum width=8.5mm,minimum height=5.1mm,inner sep=0pt},
+ lab/.style={anchor=east,text=slate,font=\small}]
+\foreach \x/\n/\p/\g in {0/8/19/1,1/12/37/3,2/16/53/3,3/20/71/2}{
+ \node[font=\bfseries\small] at (\x,-1.2){\(p_{\n}=\p\)};
+ \node[cell,fill=mist] at (\x,-.23){\g};}
+\node[lab] at (-.38,-.23){half-gap};
+\foreach \y/\r in {1/1,2/5,3/9,4/13}
+ \node[lab] at (-.38,\y){order \r};
+\foreach \x/\y in {1/2,2/2,3/2,2/3,3/3,3/4}{
+ \draw[slate!48,thin] (\x-1,\y-1)--(\x,\y)--(\x,\y-1);}
+\foreach \x/\y/\v in {0/1/1,1/1/1,2/1/1,3/1/0,1/2/0,2/2/0,3/2/1,2/3/0}
+ \node[cell,fill=ice] at (\x,\y){\v};
+\node[cell,fill=ochre,text=white,font=\bfseries\small] at (3,3){1};
+\node[cell,fill=ocean,text=white,font=\bfseries\small] at (3,4){1};
+\node[anchor=west,text=ochre] at (3.3,3){\(t_2=9\)};
+\node[anchor=west,text=ocean] at (3.3,4){\(t_1=13\)};
+\end{tikzpicture}
+\captionof{figure}{Parities at intervals of four ranks and four orders. Each pair of lines gives one application of Lemma~4 with \(s=4\). The four half-gaps at the top suffice for both highlighted entries in Figure~\ref{fig:composition}.}\label{fig:four}
+\end{minipage}\end{center}
+
+\subsection{Several orders from the same half-gaps}
+The same calculation works on short groups of consecutive orders. Let \(s\) be a power of two and \(1\le W\le s\). In column \(n\), group \(j\) consists of the \(W\) orders starting at \(1+js\). We use only groups contained in the column.
+
+\begin{resultbox}
+\textbf{Lemma 5.} The parities in group \(j\) are determined by the \(W\) half-gap parities ending at each rank \(n-us\) with \(u\sub j\). There are \(2^{\pc(j)}\) such ranks, where \(\pc(j)\) counts the ones in the binary expansion of \(j\).
+\end{resultbox}
+\proofhead At order \(1+js+v\), with \(0\le v<W\), the nonzero bits of \(js\) and \(v\) are disjoint. Thus each offset \(e\sub(js+v)\) is uniquely \(us+d\), with \(u\sub j\) and \(d\sub v\). Since \(d<W\), equation~\eqref{eq:par} uses only the stated half-gaps.\qedmark
+
+For \(s=4\) and \(W=2\), the sampled orders are \((1,2),\ (5,6),\ (9,10),\ (13,14),\ldots\). They include both witnesses under 53 and both under 71. A jump by \(s\) sends each sampled order to the same position in the next group. Thus one new group of half-gaps supplies the additional inputs for the next jump.
+
+\medskip\noindent\emph{Choice of witnesses.}
+Let \(S\) be the orders known to have positive entries. If \(S\) admits a family of witnesses for step \(s\), the earliest such orders are
+\[
+ t_{M-1}=\min\{r\in S:r\ge A_{M-1}\},\qquad
+ t_k=\min\{r\in S:r\ge\max(A_k,t_{k+1}+s)\}
+\]
+for \(k=M-2,\ldots,1\). For any admissible choice \(u_k\) in \(S\), descending induction gives \(t_k\le u_k\), since \(u_k\) meets each successive threshold. These witnesses therefore give the earliest outgoing cuts obtainable from \(S\).
+
+\newpage
+\section{Reversal and recursive verification}\label{sec:boundaries}
+In Example~2, the two successive jumps from 53 to 89 give a binary cut at order 17 in a column of length 22. Only five orders remain below this cut. Yet the actual column is binary from order 2 onwards. We now show how a verification in the opposite direction can recover much of this information.
+
+In a block of \(m\) half-gaps we number the columns from 1 to \(m\). The first entry of row \(r\) is the bottom of column \(r\). Its last entry lies in column \(m\). If both entries are binary for every \(r\ge D\), the first entries certify the bottoms and the last entries give a binary cut at \(D\). Figure~\ref{fig:ends} shows that the interior of row \(D\) may still contain a 2.
+\begin{center}\begin{minipage}{.91\linewidth}\centering
+\begin{tikzpicture}[x=11mm,y=-5.6mm,font=\small,text=ink,
+ cell/.style={rounded corners=1pt,minimum width=9mm,minimum height=4.8mm,inner sep=0pt}]
+\foreach \x/\p in {0/3,1/5,2/7,3/11,4/13}
+ \node[font=\bfseries\small] at (\x,0){\p};
+\node[text=slate,font=\small] at (-1.1,0){order};
+\foreach \y in {1,2,3,4}
+ \node[text=slate,font=\small] at (-1.1,\y){\y};
+\foreach \x/\y/\v in {1/1/1,4/1/1,2/2/0,4/2/1,3/3/1,4/3/0,4/4/1}
+ \node[cell,fill=ice,text=ocean,font=\bfseries\small] at (\x,\y){\v};
+\foreach \x/\y/\v in {2/1/1,3/2/1}
+ \node[cell,fill=mist] at (\x,\y){\v};
+\node[cell,fill=sand,text=ochre,font=\bfseries\small] at (3,1){2};
+\end{tikzpicture}
+\captionof{figure}{Both boundaries are binary from order 1, although the first row contains a 2. The same holds for any word on \(\{1,2\}\) with a 2 in its interior and a 1 at each end, since its second row is binary.}\label{fig:ends}
+\end{minipage}\end{center}
+
+\subsection{Reversal}
+Reversing the half-gaps turns the last entry of each row into a column bottom.
+\begin{center}\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=9mm,y=-7.65mm,inner sep=0pt,text=ink,
+ prime/.style={font=\small\bfseries},ord/.style={font=\small,text=slate},
+ cell/.style={fill=mist,text=slate,rounded corners=.5mm,minimum width=7.6mm,minimum height=5.8mm},
+ rim/.style={cell,fill=ice,text=ocean,font=\bfseries},
+ focus/.style={cell,fill=ochre,text=white,font=\bfseries},
+ parent/.style={cell,draw=ochre,fill=mist,text=ink,font=\bfseries,thick},
+ both/.style={rim,draw=ochre,thick},
+ pair/.style={line width=.6pt,ocean!65},match/.style={pair,ochre,thick}]
+\node[ord] at (-1.35,0){order};
+\node[font=\small\bfseries] at (2.5,-1.10){The column under 89};
+\node[font=\small\bfseries] at (11.5,-1.10){Column bottoms after reversal};
+\foreach \r in {1,...,5}{
+  \node[ord] at (-1.35,\r){\r};
+  \ifnum\r=2
+    \draw[match] (5.55,\r) -- (8.45+\r,\r);
+    \node[fill=white,inner xsep=2.5pt,text=ochre] at (7.5,\r){\(\boldsymbol{=}\)};
+  \else
+    \draw[pair] (5.55,\r) -- (8.45+\r,\r);
+    \node[fill=white,inner xsep=2.5pt,text=ocean] at (7.5,\r){\(=\)};
+  \fi
+}
+\foreach \j in {5,11}{
+ \draw[ochre,line width=.9pt] (\j-1,1) -- (\j,2) -- (\j,1);
+}
+% Numbers are checked against the recurrence by check_reversal.py.
+\begin{scope}[xshift=0mm]
+\node[prime] at (0,0){67};
+\node[prime] at (1,0){71};
+\node[prime] at (2,0){73};
+\node[prime] at (3,0){79};
+\node[prime] at (4,0){83};
+\node[prime] at (5,0){89};
+\node[cell] at (1,1){2};
+\node[cell] at (2,1){1};
+\node[cell] at (3,1){3};
+\node[parent] at (4,1){2};
+\node[both] at (5,1){3};
+\node[cell] at (2,2){1};
+\node[cell] at (3,2){2};
+\node[cell] at (4,2){1};
+\node[focus] at (5,2){1};
+\node[cell] at (3,3){1};
+\node[cell] at (4,3){1};
+\node[rim] at (5,3){0};
+\node[cell] at (4,4){0};
+\node[rim] at (5,4){1};
+\node[rim] at (5,5){1};
+\end{scope}
+\begin{scope}[xshift=81mm]
+\node[prime] at (0,0){89};
+\node[prime] at (1,0){83};
+\node[prime] at (2,0){79};
+\node[prime] at (3,0){73};
+\node[prime] at (4,0){71};
+\node[prime] at (5,0){67};
+\node[both] at (1,1){3};
+\node[parent] at (2,1){2};
+\node[cell] at (3,1){3};
+\node[cell] at (4,1){1};
+\node[cell] at (5,1){2};
+\node[focus] at (2,2){1};
+\node[cell] at (3,2){1};
+\node[cell] at (4,2){2};
+\node[cell] at (5,2){1};
+\node[rim] at (3,3){0};
+\node[cell] at (4,3){1};
+\node[cell] at (5,3){1};
+\node[rim] at (4,4){1};
+\node[cell] at (5,4){0};
+\node[rim] at (5,5){1};
+\end{scope}
+\end{tikzpicture}
+\captionof{figure}{Each horizontal line joins equal entries. At order two the half-gaps from 79 to 89 give \(\lvert 2-3\rvert=1\) under 89. In reverse they give \(\lvert 3-2\rvert=1\) at the bottom of the column under 79.}\label{fig:mirror}
+\end{minipage}\end{center}
+
+Reading down the column under 89 gives \(3,1,0,1,1\). In the reversed block we find the same sequence at the bottoms of the columns under 83, 79, 73, 71 and 67, respectively.
+
+\begin{resultbox}
+\textbf{Lemma 6.} For \(1\le r\le m\), the entry of order \(r\) in the last column of a block of \(m\) half-gaps equals the bottom of column \(r\) of the reversed block, counting from its first half-gap.
+\end{resultbox}
+\proofhead Since \(\lvert u-v\rvert=\lvert v-u\rvert\), reversing the half-gaps reverses each successive row. The last entry of row \(r\) thus becomes its first entry, at the bottom of column~\(r\).\qedmark
+
+A reverse sweep that certifies binary bottoms from order \(D\) onwards therefore gives a binary cut at \(D\) in the original last column.
+
+\newpage
+\examplehead{4}{The column under 89.}
+Of the 22 half-gaps from 3 to 89, the last 18 form a block starting at 13. Its fifth row is binary, which settles orders 5 through 18 under 89. Four entries remain to be certified.
+
+In reverse, the shorter block ends at 13. Its last column contains ones at orders 5 and 11, with bounds 2 and 1 from those orders onwards. For \(M=3\) the witnesses are far enough apart to extend the block by four half-gaps, through 11, 7, 5 and 3. By Theorem~3 the four new bottoms are binary. By Lemma~6 they are precisely the entries at orders 19 through 22 under 89. Thus we may take \(A_2=A_1=5\) there.
+
+The four half-gaps from 89 to 107 are \(4,2,1,2\), so we now take \(M=4\). The column under 89 is bounded by 3. Using \(A_3=1\) and choosing the first eligible odd entry at each level gives
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}\toprule
+Source of the cuts & \((A_3,A_2,A_1)\) & \((t_3,t_2,t_1)\) & Binary cut under 107\\\midrule
+Forward sweep alone & \((1,13,17)\) & \((1,13,20)\) & \(24\)\\
+Both boundaries & \((1,5,5)\) & \((1,5,12)\) & \(16\)\\\bottomrule
+\end{tabular}
+\end{center}
+
+The cut at 5 gives the same witnesses \(1,5,12\) as the exact cut at 2. Under 107 it leaves ten orders below the binary cut, compared with two for the forward sweep alone.
+
+\subsection{Recursive verification}\label{sec:recursion}
+The first entries of a short block certify its column bottoms. The last entries supply the cuts \(A_k=D\) for the next jump.
+\begin{resultbox}[theorem]
+\textbf{\textcolor{ink}{Theorem 7.}}
+Consider the two end subblocks of length \(b\) in a block of \(T\) half-gaps, with \(1\le D\le b<T\). In each subblock suppose that the first and last entries of every row of order \(r\ge D\) are binary. If jumps satisfying Theorem~3 extend each subblock across the whole block in its respective direction, then the same boundary condition holds for the block of length \(T\).
+\end{resultbox}
+\proofhead For \(D\le r\le b\) the first entry of row \(r\) depends only on the first \(b\) half-gaps. The last column of this subblock supplies \(A_k=D\) at every level. The forward jumps give the remaining first entries, for \(b<r\le T\). Applying the argument to the reversed block and using Lemma~6 gives all the last entries.\qedmark
+
+\begin{center}\begin{minipage}{.99\linewidth}\centering
+\begin{tikzpicture}[x=1cm,y=-1cm,inner sep=0pt,font=\small,text=ink,
+ strip/.style={rounded corners=1.5pt},go/.style={line width=1.05pt,-{Stealth[length=2.3mm,width=1.8mm]}}]
+\draw[slate!75] (0,-.52)--(0,-.72)--(12,-.72)--(12,-.52);
+\node[fill=white,inner xsep=5pt] at (6,-.72){\(T\) half-gaps};
+\fill[strip,mist] (0,-.32) rectangle (12,.32);
+\fill[strip,ice] (0,-.32) rectangle (3.1,.32);
+\node[text=ocean] at (1.55,0){first \(b\) half-gaps};
+\draw[go,ocean] (3.25,0)--(11.9,0);
+\node[text=ocean,fill=mist,inner xsep=4pt] at (7.5,0){first entries of rows \(b+1,\ldots,T\)};
+\fill[strip,mist] (0,.58) rectangle (12,1.22);
+\fill[strip,sand] (8.9,.58) rectangle (12,1.22);
+\node[text=ochre] at (10.45,.90){last \(b\) half-gaps};
+\draw[go,ochre] (8.75,.9)--(.1,.9);
+\node[text=ochre,fill=mist,inner xsep=4pt] at (4.5,.9){last entries of rows \(b+1,\ldots,T\)};
+\end{tikzpicture}
+\captionof{figure}{Two sweeps of the same block. Each shaded subblock supplies both boundaries from order \(D\) to \(b\). Only the upper sweep is needed for the full range of the verification.}\label{fig:sweeps}
+\end{minipage}\end{center}
+
+On the shortest blocks a binary row at order \(D\) supplies both boundaries. Theorem~7 extends them to successively longer blocks. For the full range, only the first entry of each row is needed. Once \(B_2,\ldots,B_{D+1}\) have been checked directly, one final forward sweep suffices by Lemma~1.
+
+At the start of the outer sweep in a verification below \(10^{14}\), we compared two profiles for the same column. The largest dyadic jump certified by the forward cuts alone was \(2^{26}\) ranks. With the additional cuts from the reverse sweep it was \(2^{30}\) ranks, sixteen times as long.
+
+\newpage
+\section{Computational complexity}\label{sec:results}
+We count operations on words of \(\Theta(\log X)\) bits, with \(N=\pi(X-1)\). A tilde on \(O\) suppresses powers of \(\log N\).
+
+\subsection{Prime ranks and gap bounds}\label{sec:ceiling}
+Exact prime counts locate \(p_{n+s}\) or \(p_{n-s}\) according to the direction of the sweep~\cite{sw}. Lemma~5 uses short runs of half-gaps at the selected prime. By~\eqref{eq:jump} the same witnesses cover a shorter final step. The bound \(M\) must cover both the incoming column and the new half-gaps.
+\par\smallskip\noindent\emph{Supplied bound.} We take the bound from a table of first occurrences of prime gaps~\cite{nn,gaps}.
+\par\smallskip\noindent\emph{Verified prime chains.} The longest link in a chain of primes bounds every intervening gap. The chain \(101,107,113\) gives the bound 6. We include the cost of finding the chain.
+
+\subsection{Hypotheses for the work estimates}\label{sec:assumptions}
+For fixed \(d\), we make three assumptions on the blocks and grids used at the \(d\) scales.
+\begin{enumerate}
+\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item Half-gaps are \(O(\log^2 N)\), on the scale suggested by Cramér~\cite{cramer}. In the table case a valid bound of this size is supplied.
+\item Directly checked blocks, including their joins, reach a binary row by a common order \(D=O(\log^2 N)\).
+\item In every incoming column, the complete groups of sampled parities, concatenated in increasing order, contain at most \(O(\log N)\) consecutive zeros. This includes both end runs and both directions of verification.
+\end{enumerate}
+The third hypothesis concerns vertical samples. Chase, Hunter and Tao~\cite[Theorem~1.6]{cht} consider horizontal blocks in early rows. Theorems~3 and~7 hold independently of our growth assumptions. If a search fails, the block can be checked directly.
+
+In the verification below \(10^{14}\), we sampled \(23{,}105\) columns with \(W=1{,}024\). The longest run of zeros had length 34. A search can begin partway through a run, and the longest observed wait for an odd witness was 28 sampled positions.
+
+\subsection{Work at one scale}
+Let \(T\) be the block length, \(b\) the length already covered and \(R=T/b\). Put \(z=\lceil\log_2(4N)\rceil^2\) and enlarge the supplied bound \(M\) to at least \(z\). Take the largest dyadic \(s\le b/(8(M+1))\) and the least power of two \(W\ge8Rz\). Then \(s\asymp b/\log^2 N\). At the scales below, \(b^2/T\) grows polynomially, so \(W\le s\) for large \(N\).
+
+A shift by \(s\) advances the search by \(W\) samples. The thresholds in Section~5.3 depend on the preceding jump and the preceding level. Over \(J=\lceil(T-b)/s\rceil\) jumps, a chain of such dependencies has at most \(J+M-2\) terms.
+
+For large \(N\) each search skips at most \(z\) zeros. The supplement bounds the order required at jump \(j\), including the outgoing shift, by
+\[
+ (j-1)s+D+Ms+(J+M)sz/W
+ \le (j-1)s+D+b/8+b/4 < (j-1)s+b .
+\]
+Here \(J+M\le2T/s\) and \(D=o(b)\). The last group therefore fits within the incoming column of length \((j-1)s+b\).
+
+\newpage
+There are \(\widetilde O(R)\) sampled columns and at most \(\widetilde O(R)\) groups per column. Forming the first group in each column takes \(O(W^2)\) differences. Lemma~4 gives each subsequent group by \(W\) additions modulo two. Since \(W=\widetilde O(R)\), the parity work is \(\widetilde O(R^3)\). If \(P\) bounds the absolute prime ranks in the block, bisection with exact prime counts~\cite{dr} costs \(\widetilde O(P^{2/3})\) per selected rank. Including the short runs of half-gaps, a sweep therefore costs
+\begin{equation}
+ \widetilde O\!\left(RP^{2/3}+R^3\right).\label{eq:cost}
+\end{equation}
+
+\subsection{Choice of scales}
+With one scale, let \(b\asymp N^\alpha\). Direct computation of the first block, selection of prime ranks and parity reconstruction contribute the respective exponents
+\[
+  \alpha,\qquad 1-\alpha+\tfrac23,\qquad 3(1-\alpha).
+\]
+Balancing the first two gives \(\alpha=5/6\), with parity exponent \(1/2\).
+
+Theorem~7 allows the first block itself to be verified recursively. Write \(R\asymp N^q\) for the outer sweep. Only this sweep reaches rank \(N\). Every inner sweep, including a reverse sweep, lies within the first \(O(N^{1-q})\) ranks. This smaller value of \(P\) in~\eqref{eq:cost} allows a larger ratio \(R\asymp N^u\) at each inner scale.
+
+To equalize the costs of selecting ranks at the outer and inner scales and of computing a shortest block directly, we set
+\[
+ \underbrace{\tfrac23+q}_{\text{outer ranks}}
+ =\underbrace{\tfrac23(1-q)+u}_{\text{inner ranks}}
+ =\underbrace{1-q-(d-1)u}_{\text{shortest block}} .
+\]
+Thus \(u=5q/3\) and \(q=1/(5d+1)\). The parity exponents \(3q\) and \(5q\) are smaller, the latter occurring only for \(d\ge2\). The \(2^d-1\) sweeps and \(2^{d-1}\) directly checked blocks contribute only a constant factor for fixed \(d\). Summing gives the following bound.
+
+\begin{resultbox}[theorem]
+\textbf{\textcolor{ink}{Theorem 8.}}
+Under the hypotheses of Section~7.2, with a supplied gap bound, verification through the first \(N\) primes takes
+\(\widetilde O_d(N^{2/3+1/(5d+1)})\) word operations for fixed \(d\ge1\). For each \(\varepsilon>0\), fixing \(d\) with \(1/(5d+1)<\varepsilon\) gives \(O_\varepsilon(N^{2/3+\varepsilon})\) under the hypotheses for those grids.
+\end{resultbox}
+
+For \(d=1,\ldots,5\), the exponents are respectively \(5/6,\ 25/33,\ 35/48,\ 5/7\) and \(55/78\).
+
+\medskip\noindent\emph{Verification without a table.}
+At rank \(n\) the construction in the supplement uses spacing proportional to \(n/s\). The chains cost \(\widetilde O(s)\) over the outer sweep, giving \(\widetilde O(N^{5/6})\) in total for one scale. For \(d>1\) the chain estimate has exponent \(1-q>2/3+q\).
+
+\begin{center}\small
+\begin{tabular}{@{}llc@{}}\toprule
+Gap bound & Scales & Conditional bound on word operations\\\midrule
+Supplied & One & \(\widetilde O(N^{5/6})\)\\
+Supplied & Fixed \(d\) & \(\widetilde O_d(N^{2/3+1/(5d+1)})\)\\
+Verified prime chains & One & \(\widetilde O(N^{5/6})\)\\\bottomrule
+\end{tabular}
+\end{center}
+For comparison, the full triangle takes \(O(N^2)\) operations. Under the assumed stopping orders, row sweeps take \(O(N\log^2 N)\) and the earlier diagonal pass \(O(N\log^4 N)\) including parity reads. Both estimates include sieving.
+
+\newpage
+\section*{\normalsize Code and data}
+The supplement gives the work estimates, checks for the examples and Lean proofs of the edge criterion, jump certificate, parity and reversal identities and their composition. The accompanying journal and replay program reproduce the comparison of jump lengths in Section~\ref{sec:recursion} and the parity counts in Section~\ref{sec:assumptions} from the recorded ranks, bounds, local parities and results of direct checks.
+
+\section*{\normalsize AI use disclosure}
+The first author supplied the guiding mathematical intuitions and directed the research in collaboration with OpenAI models. GPT-6.2-Astra derived the main result behind the earlier diagonal skip rule. GPT-6.2-Sol ran verification checks and successive rounds of implementation and benchmarking, especially for \textit{primesieve}. GPT-6.3-Astra assisted with the formulation and formal verification of the final cut condition, the figures and the preparation of this manuscript. The authors take responsibility for the results and manuscript.
+
+\begin{thebibliography}{10}
+\small\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\bibitem{chase} Z. Chase, \href{https://doi.org/10.1007/s00208-023-02579-w}{A random analogue of Gilbreath's conjecture}, Math. Ann. \textbf{388} (2024), 2611--2625.
+\bibitem{cht} Z. Chase, Z. Hunter and T. Tao, \href{https://arxiv.org/abs/2607.08712}{Gilbreath's conjecture: a Cramér random model and a deterministic analysis}, arXiv:2607.08712 (2026).
+\bibitem{col} J.-F. Colonna, \href{https://www.lactamme.polytechnique.fr/descripteurs/Proth_Gilbreath_Conjecture.01.Ang.html}{Proth--Gilbreath conjecture, verification up to \(1.5\times10^{15}\)}, computation log, \S4, \'Ecole polytechnique (2026).
+
+\bibitem{cramer} H. Cramér, \href{https://doi.org/10.4064/aa-2-1-23-46}{On the order of magnitude of the difference between consecutive prime numbers}, Acta Arith. \textbf{2} (1936), 23--46.
+\bibitem{dag} A. De Angelis, F. Gonella and M. Penzo, \href{https://www.lnf.infn.it/sis/preprint/getfilepdf.php?filename=INFN-TC_89-2.pdf}{Extended verification of two conjectures on prime numbers}, INFN/TC-89/2 (1989), \S3.
+\bibitem{ld} L. Delaveau, \emph{Finite verification of Gilbreath's conjecture up to \(10^{16}\)}, 5 December 2026.
+\bibitem{dr} M. Deléglise and J. Rivat, \href{https://doi.org/10.1090/S0025-5718-96-00674-6}{Computing \(\pi(x)\): the Meissel, Lehmer, Lagarias, Miller, Odlyzko method}, Math. Comp. \textbf{65} (1996), 235--245.
+
+\bibitem{kr} R. B. Killgrove and K. E. Ralston, \href{https://doi.org/10.1090/S0025-5718-59-99262-2}{On a conjecture concerning the primes}, Math. Tables Other Aids Comput. \textbf{13} (1959), 121--122.
+\bibitem{pl} S. Plouffe, \href{https://arxiv.org/abs/2510.06688v2}{Verification of Gilbraith's conjecture up to \(10^{14}\)}, arXiv:2510.06688v2 (2025).
+\bibitem{od} A. M. Odlyzko, \href{https://doi.org/10.1090/S0025-5718-1993-1182247-7}{Iterated absolute values of differences of consecutive primes}, Math. Comp. \textbf{61} (1993), 373--380.
+\bibitem{sh} H. Shimizu, \href{https://github.com/yygotm/gilbreath-verification/blob/main/PUBLICATION_DRAFT.md}{A reproducible CPU verification of Gilbreath's conjecture up to \(10^{13}\)}, technical draft and software.
+\bibitem{sw} K. Walisch, \href{https://github.com/kimwalisch/primecount/releases/tag/v9.1}{\emph{primecount} 9.1} and \href{https://github.com/kimwalisch/primesieve/releases/tag/v12.18}{\emph{primesieve} 12.18}, software.
+\bibitem{gaps} T. Oliveira e Silva, S. Herzog and S. Pardi, \href{https://doi.org/10.1090/S0025-5718-2013-02787-1}{Empirical verification of the even Goldbach conjecture and computation of prime gaps up to \(4\cdot10^{18}\)}, Math. Comp. \textbf{83} (2014), 2033--2060. \href{https://sweet.ua.pt/tos/gaps.html}{First-occurrence data}.
+\bibitem{nn} B. Nyman and T. R. Nicely, \href{https://cs.uwaterloo.ca/journals/JIS/VOL6/Nicely/nicely2.html}{New prime gaps between \(10^{15}\) and \(5\times10^{16}\)}, J. Integer Seq. \textbf{6} (2003), Article 03.3.1.
+\end{thebibliography}
+\end{document}
